@@ -1,0 +1,16 @@
+[package]
+name = "pet-timer"
+version = "0.1.0"
+description = "デスクトップに住むペット付きタイマー"
+edition = "2021"
+
+[lib]
+name = "pet_timer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde_json = "1"
