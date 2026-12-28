@@ -1,0 +1,50 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  cursor: grab;
+}
+canvas:active { cursor: grabbing; }
+
+.custom {
+  position: fixed;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, .7);
+}
+.custom input {
+  width: 110px;
+  border: 0;
+  border-radius: 10px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.custom button {
+  border: 0;
+  border-radius: 10px;
+  padding: 0 10px;
+  background: #ff8c80;
+  color: #2a1a1a;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+[hidden] { display: none !important; }
