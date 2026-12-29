@@ -4,6 +4,12 @@
 
 <img src="docs/images/characters.gif" alt="The five characters: Mochi, Muffler, Fuwari, Pico and Sabo" width="100%">
 
+A timer with a little pet that lives on your desktop.
+
+<img src="docs/images/demo.gif" alt="Demo on a desktop: choosing a character from the right-click menu, starting a Pomodoro, the alarm, a nap during the break, petting, and shaking until it gets dizzy" width="100%">
+
+*An illustrated desktop with the pet running on the app's real code. The timer is fast-forwarded.*
+
 PetTimer is available in English and Japanese. It follows your system language at first (falling back to English if yours isn't supported), and you can switch at any time from "🌐 Language" in the menu. Your choice is remembered.
 
 To add a language:
