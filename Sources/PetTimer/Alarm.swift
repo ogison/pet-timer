@@ -10,9 +10,9 @@ final class AlarmPlayer {
 
         var label: String {
             switch self {
-            case .once: return "1回だけ"
-            case .tenSeconds: return "10秒間"
-            case .untilStopped: return "止めるまで（最大1分）"
+            case .once: return L10n.current.alarmLength.once
+            case .tenSeconds: return L10n.current.alarmLength.tenSeconds
+            case .untilStopped: return L10n.current.alarmLength.untilStopped
             }
         }
 

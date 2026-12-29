@@ -5,10 +5,10 @@ enum SessionKind {
 
     var label: String {
         switch self {
-        case .work: return "集中"
-        case .shortBreak: return "休憩"
-        case .longBreak: return "長い休憩"
-        case .custom: return "タイマー"
+        case .work: return L10n.current.session.work
+        case .shortBreak: return L10n.current.session.shortBreak
+        case .longBreak: return L10n.current.session.longBreak
+        case .custom: return L10n.current.session.custom
         }
     }
 
@@ -78,8 +78,7 @@ final class TimerModel: ObservableObject {
     }() {
         didSet {
             UserDefaults.standard.set(character.rawValue, forKey: "petCharacter")
-            touch()
-            say(character.line(.greet), for: 4)
+            greet()
         }
     }
 
@@ -176,6 +175,12 @@ final class TimerModel: ObservableObject {
     func skip() {
         guard kind != nil else { return }
         complete(countAsDone: false)
+    }
+
+    /// キャラクターや言語を切り替えたときのあいさつ
+    func greet() {
+        touch()
+        say(character.line(.greet), for: 4)
     }
 
     func pet() {

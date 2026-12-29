@@ -1,74 +1,84 @@
 # PetTimer 🐾
 
-## デスクトップ版（Tauri / Mac・Windows）— `app/`
+**English** | [日本語](README.ja.md)
 
-背景のない透明ウィンドウで、デスクトップにキャラだけが住むタイマーです。
+PetTimer is available in English and Japanese. It follows your system language at first (falling back to English if yours isn't supported), and you can switch at any time from "🌐 Language" in the menu. Your choice is remembered.
+
+To add a language:
+
+- Desktop version: add a block for the language code to `LOCALES` in `app/src/i18n.js` (missing translations are listed under `i18nProblems` in the `PET_TIMER_SELFTEST=1` log)
+- Native macOS version: add it to `AppLanguage` and `Strings` in `Sources/PetTimer/Localization.swift` (missing translations are compile errors), and add the code to `CFBundleLocalizations` in `scripts/bundle.sh`
+
+## Desktop version (Tauri / Mac & Windows) — `app/`
+
+A timer that lives on your desktop as just a character, in a transparent window with no background.
 
 ```bash
 cd app
 npm install
-npm run dev      # 開発起動（PET_TIMER_SELFTEST=1 を付けると自己テストのログを出す）
-npm run build    # 配布用ビルド（Mac: .app / .dmg、Windows: .msi / .exe ※Windows上でビルド）
+npm run dev      # Run in development (set PET_TIMER_SELFTEST=1 to print a self-test log)
+npm run build    # Build for distribution (Mac: .app / .dmg, Windows: .msi / .exe, built on Windows)
 ```
 
-- 必要なもの: Node.js、Rust（`~/.cargo/bin` を PATH に）
-- 構成: `app/src/`（画面: index.html / style.css / app.js）、`app/src-tauri/`（Rust 側・ウィンドウ設定）
-- 操作: クリック＝なでる / ダブルクリック＝スタート・一時停止 / ドラッグで移動・振り回すと目が回る / 右クリックまたはメニューバー（Windows はタスクトレイ）でメニュー
-- 早送りで確認: 開発者ツールで `localStorage.debugSpm = 1` → 再読み込み（1分 = 1秒）
+- Requirements: Node.js and Rust (with `~/.cargo/bin` on your PATH)
+- Layout: `app/src/` (UI: index.html / style.css / app.js / i18n.js), `app/src-tauri/` (Rust side and window settings)
+- Controls: click to pet / double-click to start or pause / drag to move, shake to make it dizzy / right-click, or use the menu bar (system tray on Windows), for the menu
+- Fast-forward for testing: set `localStorage.debugSpm = 1` in the developer tools, then reload (1 minute = 1 second)
 
 ---
 
-## macOS ネイティブ版（Swift）— 旧版
+## Native macOS version (Swift) — legacy
 
-macOS のデスクトップに常駐する、タイマー付きのちいさなペット。
-タイマーの状態に合わせて表情や動きが変わります。
+A tiny pet with a timer that lives on your macOS desktop.
+Its expressions and movements change with the state of the timer.
 
-| 状態 | ペットの様子 |
+| State | What the pet does |
 | --- | --- |
-| 待機 | ゆらゆら・まばたき（2分放置で居眠り） |
-| 集中（ポモドーロ / タイマー） | キリッとした顔で小刻みに揺れる・汗 |
-| 休憩 | すやすや寝る（Zzz） |
-| 一時停止 | 「…」 |
-| 完了 | ぴょんぴょん跳ねてキラキラ＋サウンド＋通知 |
-| クリック | なでると喜ぶ ♥ |
+| Idle | Sways and blinks (dozes off after 2 minutes) |
+| Focus (Pomodoro / timer) | Looks determined, jitters and sweats |
+| Break | Sleeps soundly (Zzz) |
+| Paused | "…" |
+| Finished | Hops and sparkles, with a sound and a notification |
+| Clicked | Enjoys being petted ♥ |
 
-## キャラクター
+## Characters
 
-右クリック → 「🐾 キャラクター」で切り替えられます（選択は記憶されます）。
+Right-click → "🐾 Character" to switch. Your choice is remembered.
 
-- **もち**: ドット絵のまんまるペット。表情ゆたか。
-- **マフラーくん**: まるい頭に無表情、紫のマフラー。完了してもだいたい真顔。なでると目をそらして照れる。
+- **Mochi**: A round pixel-art pet with lots of expressions.
+- **Muffler**: A round head, a blank face and a purple scarf. Mostly deadpan, even when the timer finishes. Looks away and blushes when petted.
 
-## 起動
+## Getting started
 
 ```bash
-# 開発用（通知センターへの通知はなし、サウンドのみ）
+# For development (sound only, no Notification Center alerts)
 swift run
 
-# .app にまとめて起動（通知あり、Dock に出ない常駐アプリ）
+# Bundle as an .app and launch it (with notifications; runs in the background without a Dock icon)
 ./scripts/bundle.sh
 open build/PetTimer.app
 ```
 
-動作確認用に時間を早送りできます（1分 = 1秒）:
+You can fast-forward time for testing (1 minute = 1 second):
 
 ```bash
 PET_TIMER_SECONDS_PER_MINUTE=1 swift run
 ```
 
-## 操作
+## Controls
 
-- **ドラッグ**: ペットを移動（位置は記憶されます）
-- **ぶんぶん振り回す**: 目が回る（ぐるぐる目＋星がまわる。離してもしばらくふらふら）
-- **クリック**: なでる
-- **ダブルクリック**: 一時停止 / 再開（何もしていなければポモドーロ開始）
-- **右クリック** またはメニューバーの 🐾: メニュー
-  - 🍅 ポモドーロ開始（25分集中 / 5分休憩、4回ごとに15分の長い休憩）
-  - ⏱ タイマー（1〜60分のプリセット、またはカスタム入力 `12` / `1:30`）
-  - 一時停止・再開・スキップ・停止
-  - 🔔 アラーム音: オン/オフ、鳴らし方（1回だけ / 10秒間 / 止めるまで・最大1分）、音の種類（macOS標準の14種、選ぶと試聴）
-  - ペットの表示 / 非表示
+- **Drag**: Move the pet (its position is remembered)
+- **Shake it around**: Makes it dizzy (spiral eyes and circling stars; it stays wobbly for a while after you let go)
+- **Click**: Pet it
+- **Double-click**: Pause / resume (starts a Pomodoro if nothing is running)
+- **Right-click**, or the 🐾 in the menu bar: Open the menu
+  - 🍅 Start Pomodoro (25 min focus / 5 min break, with a 15 min long break after every 4)
+  - ⏱ Timer (presets from 1 to 60 minutes, or custom input such as `12` or `1:30`)
+  - Pause, resume, skip, stop
+  - 🔔 Alarm: on/off, duration (once / 10 seconds / until stopped, up to 1 min), sound (14 built-in macOS sounds; select to preview)
+  - 🌐 Language: auto / 日本語 / English
+  - Show / hide the pet
 
-タイマーが鳴ったら、ペットをクリックするかメニューを開くと止まります。
+When the alarm rings, click the pet or open the menu to stop it.
 
-ポモドーロでは、集中が終わると休憩が自動で始まります。休憩が終わったらダブルクリックで次の集中を始めます。
+In Pomodoro mode, the break starts automatically when a focus session ends. When the break is over, double-click to start the next focus session.

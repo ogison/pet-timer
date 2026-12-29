@@ -159,7 +159,7 @@ struct PetRootView: View {
         HStack(spacing: 4) {
             Text("🔔")
                 .rotationEffect(.degrees(sin(t * 30) * 18), anchor: .top)
-            Text("クリックで止める")
+            Text(L10n.current.clickToStop)
         }
         .font(.system(size: 12, weight: .bold, design: .rounded))
         .foregroundColor(.white)
