@@ -103,7 +103,7 @@ struct Strings {
     let customTime: CustomTime
     let notices: Notices
     let clickToStop: String
-    let mochi, muffler: Character
+    let mochi, muffler, fuwari, pico, sabo: Character
 }
 
 // MARK: - 日本語
@@ -184,6 +184,51 @@ extension Strings {
             breakOver: "…休憩おわり。\nダブルクリックで再開",
             timeUp: "…時間",
             dizzy: ["…やめろ", "…おえ", "…世界がまわってる"]
+        ),
+        fuwari: Character(
+            name: "ふわり（おばけ）",
+            greet: "ひゃっ…こ、こんにちは\n右クリックでメニューだよ",
+            startWork: "こわいけど、がんばる！",
+            startCustom: { "\($0)、見守ってるね" },
+            pause: "消えちゃいそう…",
+            resume: "た、ただいま！",
+            stop: "おしまい？ほっ…",
+            pet: ["ひゃっ", "て、照れちゃう", "ふわぁ…", "さわれるの！？"],
+            shortBreak: "おつかれさま。\nふわっと休憩",
+            longBreak: "4回も！？\nゆっくり休んでね",
+            breakOver: "休憩おわりみたい…\nダブルクリックで再開",
+            timeUp: "わっ！じ、時間だよ！",
+            dizzy: ["ひゃあ〜", "とんでっちゃう〜", "ふわふわする…"]
+        ),
+        pico: Character(
+            name: "ピコ（ロボット）",
+            greet: "ピピッ！起動シマシタ\n右クリックでメニュー",
+            startWork: "集中モード、起動！",
+            startCustom: { "\($0) 計測開始" },
+            pause: "一時停止中デス",
+            resume: "処理ヲ再開シマス",
+            stop: "タイマー終了。了解！",
+            pet: ["ピコッ♪", "好感度 +1", "アタタカイ…", "ピピピピ！"],
+            shortBreak: "充電タイム デス",
+            longBreak: "4回達成ヲ確認！\nフル充電シマショウ",
+            breakOver: "充電カンリョウ！\nダブルクリックで再開",
+            timeUp: "ピピッ！時間デス！",
+            dizzy: ["ジャイロ異常！", "エラー…エラー…", "視界ガ回転中"]
+        ),
+        sabo: Character(
+            name: "サボ（サボテン）",
+            greet: "やあ〜、のんびりいこ\n右クリックでメニューね",
+            startWork: "サボ…らないよ！",
+            startCustom: { "\($0)ね〜、りょうかい" },
+            pause: "ちょっとひなたぼっこ",
+            resume: "さて、ぼちぼち",
+            stop: "ま、そんな日もあるさ",
+            pet: ["とげ、気をつけて〜", "くすぐったいな〜", "花、咲いちゃう", "お水もほしいな"],
+            shortBreak: "おつかれ〜。水のもう",
+            longBreak: "4回も！えらい〜\nたっぷり休も",
+            breakOver: "休憩おわりだって〜\nダブルクリックで再開",
+            timeUp: "時間だよ〜",
+            dizzy: ["鉢から抜ける〜", "土がこぼれる〜", "おっとっと…"]
         )
     )
 }
@@ -266,6 +311,51 @@ extension Strings {
             breakOver: "…Break's over.\nDouble-click to resume",
             timeUp: "…Time",
             dizzy: ["…Stop it", "…Ugh", "…World's spinning"]
+        ),
+        fuwari: Character(
+            name: "Fuwari (ghost)",
+            greet: "Eek! Oh, h-hello…\nRight-click for menu",
+            startWork: "Scary, but I'll try!",
+            startCustom: { "I'll watch over \($0)" },
+            pause: "I'm fading…",
+            resume: "I-I'm back!",
+            stop: "All done? Phew…",
+            pet: ["Eep!", "I'm blushing…", "Floaty…", "You can touch me?!"],
+            shortBreak: "Well done. Float a while",
+            longBreak: "4 already?!\nPlease rest well",
+            breakOver: "Um, break is over…\nDouble-click to resume",
+            timeUp: "Boo! I-I mean, time's up!",
+            dizzy: ["Eeeek~", "Floating away~", "So swirly…"]
+        ),
+        pico: Character(
+            name: "Pico (robot)",
+            greet: "Beep! Pico online\nRight-click for menu",
+            startWork: "Focus mode: ON",
+            startCustom: { "Counting down \($0)" },
+            pause: "Process paused",
+            resume: "Resuming process",
+            stop: "Timer ended. Roger!",
+            pet: ["Bleep♪", "Affection +1", "Warmth detected", "Beep beep!"],
+            shortBreak: "Time to recharge",
+            longBreak: "4 sessions confirmed!\nFull recharge advised",
+            breakOver: "Recharge complete!\nDouble-click to resume",
+            timeUp: "Beep! Time's up!",
+            dizzy: ["Gyro malfunction!", "Error… error…", "Vision: spinning"]
+        ),
+        sabo: Character(
+            name: "Sabo (cactus)",
+            greet: "Heya~ Take it easy\nRight-click for menu",
+            startWork: "No slacking… I promise!",
+            startCustom: { "\($0)? Sure thing~" },
+            pause: "Soaking up some sun",
+            resume: "Welp, back at it",
+            stop: "Eh, one of those days",
+            pet: ["Mind the spines~", "That tickles~", "I'm blooming!", "Got any water?"],
+            shortBreak: "Nice~ Grab some water",
+            longBreak: "4 done, wow~\nTake a long one",
+            breakOver: "Break's over, I guess~\nDouble-click to resume",
+            timeUp: "Time's up~",
+            dizzy: ["I'm coming unpotted~", "Spilling my soil~", "Whoa, whoa…"]
         )
     )
 }

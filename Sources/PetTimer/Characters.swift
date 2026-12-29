@@ -5,12 +5,18 @@ import SwiftUI
 enum PetCharacter: String, CaseIterable {
     case mochi
     case muffler
+    case fuwari
+    case pico
+    case sabo
 
     /// 名前とセリフ（文字列は Localization.swift）
     private var strings: Strings.Character {
         switch self {
         case .mochi: return L10n.current.mochi
         case .muffler: return L10n.current.muffler
+        case .fuwari: return L10n.current.fuwari
+        case .pico: return L10n.current.pico
+        case .sabo: return L10n.current.sabo
         }
     }
 
@@ -54,6 +60,55 @@ func spiralPath(center: CGPoint, radius: CGFloat, rotation: Double, turns: Doubl
         if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
     }
     return p
+}
+
+// MARK: - ベクター描画の共通部品
+
+extension GraphicsContext {
+    func fillEllipse(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ color: Color) {
+        fill(Path(ellipseIn: CGRect(x: x, y: y, width: w, height: h)), with: .color(color))
+    }
+
+    func fillRound(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ radius: CGFloat, _ color: Color) {
+        fill(Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: radius), with: .color(color))
+    }
+
+    /// 端の丸い線
+    func strokeRound(_ path: Path, _ width: CGFloat, _ color: Color) {
+        stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+    }
+
+    func strokeLine(_ points: [CGPoint], _ width: CGFloat, _ color: Color) {
+        var p = Path()
+        p.addLines(points)
+        strokeRound(p, width, color)
+    }
+
+    /// 閉じた目・にっこり目の弧。up = 1 で ◡（寝顔）、-1 で ◠（笑顔）
+    func strokeEyeArc(_ x: CGFloat, _ y: CGFloat, halfWidth: CGFloat, up: CGFloat, _ width: CGFloat, _ color: Color) {
+        var p = Path()
+        p.move(to: CGPoint(x: x - halfWidth, y: y - up * 1.5))
+        p.addQuadCurve(to: CGPoint(x: x + halfWidth, y: y - up * 1.5), control: CGPoint(x: x, y: y + up * 3.5))
+        strokeRound(p, width, color)
+    }
+
+    /// もにょもにょした口
+    func strokeWavyMouth(_ x: CGFloat, _ y: CGFloat, halfWidth: CGFloat, _ width: CGFloat, _ color: Color) {
+        var p = Path()
+        p.move(to: CGPoint(x: x - halfWidth, y: y))
+        p.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: x - halfWidth / 2, y: y - 3))
+        p.addQuadCurve(to: CGPoint(x: x + halfWidth, y: y), control: CGPoint(x: x + halfWidth / 2, y: y + 3))
+        strokeRound(p, width, color)
+    }
+}
+
+extension Color {
+    /// 0xRRGGBB から作る
+    init(hex: UInt32) {
+        self.init(red: Double((hex >> 16) & 0xff) / 255,
+                  green: Double((hex >> 8) & 0xff) / 255,
+                  blue: Double(hex & 0xff) / 255)
+    }
 }
 
 // MARK: - マフラーくん（ベクター描画）
