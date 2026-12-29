@@ -45,59 +45,28 @@ function parseMinutes(raw) {
 }
 
 const KINDS = {
-  work: { label: '集中', icon: '🍅', isBreak: false, color: '#ff8c80' },
-  shortBreak: { label: '休憩', icon: '☕', isBreak: true, color: '#8cd9bf' },
-  longBreak: { label: '長い休憩', icon: '☕', isBreak: true, color: '#8cd9bf' },
-  custom: { label: 'タイマー', icon: '⏱', isBreak: false, color: '#ffc36b' },
+  work: { icon: '🍅', isBreak: false, color: '#ff8c80' },
+  shortBreak: { icon: '☕', isBreak: true, color: '#8cd9bf' },
+  longBreak: { icon: '☕', isBreak: true, color: '#8cd9bf' },
+  custom: { icon: '⏱', isBreak: false, color: '#ffc36b' },
 };
 
 // ============================================================
-// キャラクターとセリフ
+// キャラクターとセリフ（文字列は i18n.js）
 // ============================================================
 
 const CHARACTERS = {
-  mochi: {
-    name: 'もち',
-    height: 65,
-    lines: {
-      greet: 'やあ！\n右クリックでメニューだよ',
-      startWork: '集中モード！がんばろう',
-      startCustom: (t) => `${t} はかるね`,
-      pause: 'ひとやすみ…',
-      resume: '再開！',
-      stop: 'ストップしたよ',
-      pet: ['えへへ', '♪', 'なでなで', 'もっと！'],
-      shortBreak: 'おつかれ！休憩しよう',
-      longBreak: '4回達成！ゆっくり休もう',
-      breakOver: '休憩おわり！\nダブルクリックで再開',
-      timeUp: '時間だよ！',
-      dizzy: ['め、目がまわる〜', 'ぐるぐる〜', 'ふらふら…'],
-      summon: 'よばれて飛び出て！',
-    },
-  },
-  muffler: {
-    name: 'マフラーくん',
-    height: 92,
-    lines: {
-      greet: '…どうも。\n右クリックでメニュー',
-      startWork: '…やるか',
-      startCustom: (t) => `…${t}ね`,
-      pause: '…止めた',
-      resume: '…続き',
-      stop: '…やめるのね',
-      pet: ['…なに', '…べつに', '………', '…悪くない'],
-      shortBreak: '…おつかれ。休め',
-      longBreak: '4回か。…やるじゃん',
-      breakOver: '…休憩おわり。\nダブルクリックで再開',
-      timeUp: '…時間',
-      dizzy: ['…やめろ', '…おえ', '…世界がまわってる'],
-      summon: '…呼んだ？',
-    },
-  },
+  mochi: { height: 65 },
+  muffler: { height: 92 },
 };
 
+/** 実際に使う言語コード。設定が 'auto' ならシステムの言語に合わせる */
+function currentLang() { return state.language === 'auto' ? detectLang() : state.language; }
+/** 現在の言語の文字列 */
+function msg() { return LOCALES[currentLang()]; }
+
 function line(key, arg) {
-  const v = CHARACTERS[state.character].lines[key];
+  const v = msg().characters[state.character].lines[key];
   const s = Array.isArray(v) ? pick(v) : v;
   return typeof s === 'function' ? s(arg) : s;
 }
@@ -120,6 +89,7 @@ const DEFAULT_STATE = {
   soundOn: true,
   sound: 'chime',
   length: 'until',
+  language: 'auto',    // 'auto' | LOCALES のキー
 };
 
 const state = (() => {
@@ -127,6 +97,7 @@ const state = (() => {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     const s = { ...DEFAULT_STATE, ...(saved || {}) };
     if (!CHARACTERS[s.character]) s.character = 'mochi';
+    if (!LOCALES[s.language]) s.language = 'auto';
     if (s.doneDay !== todayStr()) { s.done = 0; s.doneDay = todayStr(); }
     return s;
   } catch {
@@ -174,11 +145,11 @@ function tone(ctx, out, t, freq, dur, opt = {}) {
 
 const SOUNDS = {
   chime: {
-    name: 'チャイム', dur: 1.6,
+    dur: 1.6,
     play: (c, o, t) => [659.25, 523.25, 783.99].forEach((f, i) => tone(c, o, t + i * 0.36, f, 1.1, { vol: 0.3 })),
   },
   bell: {
-    name: 'ベル', dur: 1.8,
+    dur: 1.8,
     play: (c, o, t) => {
       for (const dt of [0, 0.8]) {
         tone(c, o, t + dt, 880, 1.0, { vol: 0.22 });
@@ -188,22 +159,22 @@ const SOUNDS = {
     },
   },
   beep: {
-    name: 'ピピピ', dur: 0.9,
+    dur: 0.9,
     play: (c, o, t) => { for (let i = 0; i < 4; i++) tone(c, o, t + i * 0.15, 1046.5, 0.08, { type: 'square', vol: 0.1, attack: 0.002 }); },
   },
   marimba: {
-    name: 'マリンバ', dur: 1.2,
+    dur: 1.2,
     play: (c, o, t) => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
       tone(c, o, t + i * 0.12, f, 0.6, { vol: 0.3, attack: 0.003 });
       tone(c, o, t + i * 0.12, f * 4, 0.12, { vol: 0.04, attack: 0.002 });
     }),
   },
   clock: {
-    name: '目覚まし', dur: 1.0,
+    dur: 1.0,
     play: (c, o, t) => { for (let i = 0; i < 12; i++) tone(c, o, t + i * 0.07, i % 2 ? 1568 : 1318.5, 0.06, { type: 'triangle', vol: 0.18, attack: 0.002 }); },
   },
   pop: {
-    name: 'ぽこぽこ', dur: 0.8,
+    dur: 0.8,
     play: (c, o, t) => { for (let i = 0; i < 3; i++) tone(c, o, t + i * 0.16, 900 - i * 120, 0.12, { vol: 0.35, attack: 0.002, glideTo: 260 }); },
   },
 };
@@ -775,7 +746,7 @@ function drawCapsule(c, w, h, t) {
     c.translate(w / 2, y);
     c.scale(s, s);
     roundRect(c, -78, -14, 156, 28, 14, 'rgba(232,90,90,.95)');
-    glyph(c, '🔔 クリックで止める', 0, 1, 13, '#fff');
+    glyph(c, msg().clickToStop, 0, 1, 13, '#fff');
   } else if (state.kind) {
     const k = KINDS[state.kind];
     roundRect(c, w / 2 - 56, y - 16, 112, 32, 16, 'rgba(0,0,0,.55)');
@@ -1055,92 +1026,117 @@ $('customInput').addEventListener('blur', () => setTimeout(hideCustomInput, 150)
 const sep = () => PredefinedMenuItem.new({ item: 'Separator' });
 
 function statusText() {
-  const k = state.kind ? KINDS[state.kind] : null;
-  if (alarm.isRinging()) return '🔔 鳴っています（クリックで止める）';
-  if (k) return `${k.label}${state.running ? '中' : '（一時停止）'}  残り ${fmt(state.remaining)}`;
-  if (state.awaitingNext) return '休憩おわり — 次の集中を始めよう';
-  return '待機中';
+  const { status, kinds } = msg();
+  if (alarm.isRinging()) return status.ringing;
+  if (state.kind) return (state.running ? status.running : status.paused)(kinds[state.kind], fmt(state.remaining));
+  if (state.awaitingNext) return status.awaitingNext;
+  return status.idle;
 }
 
 /** 毎回作り直す。statusItem は残り時間の更新用 */
 async function buildMenu({ forTray = false } = {}) {
+  const L = msg();
   const k = state.kind ? KINDS[state.kind] : null;
   const statusItem = await MenuItem.new({ text: statusText(), enabled: false });
   const items = [statusItem];
-  if (state.done > 0) items.push(await MenuItem.new({ text: `今日の🍅 × ${state.done}`, enabled: false }));
+  if (state.done > 0) items.push(await MenuItem.new({ text: L.menu.doneToday(state.done), enabled: false }));
   items.push(await sep());
 
-  items.push(await MenuItem.new({ text: '🍅 ポモドーロ開始（25分 / 5分）', action: () => startPomodoro() }));
+  items.push(await MenuItem.new({ text: L.menu.startPomodoro(WORK_MIN, SHORT_MIN), action: () => startPomodoro() }));
   const presets = [];
   for (const m of [1, 3, 5, 10, 15, 30, 45, 60]) {
-    presets.push(await MenuItem.new({ text: `${m}分`, action: () => startCustom(m) }));
+    presets.push(await MenuItem.new({ text: L.menu.minutes(m), action: () => startCustom(m) }));
   }
   presets.push(await sep());
-  presets.push(await MenuItem.new({ text: 'カスタム…', action: () => { appWin.show(); showCustomInput(); } }));
-  items.push(await Submenu.new({ text: '⏱ タイマー', items: presets }));
+  presets.push(await MenuItem.new({ text: L.menu.custom, action: () => { appWin.show(); showCustomInput(); } }));
+  items.push(await Submenu.new({ text: L.menu.timer, items: presets }));
 
   if (k) {
     items.push(await sep());
     items.push(await MenuItem.new(state.running
-      ? { text: '⏸ 一時停止', action: () => pause() }
-      : { text: '▶︎ 再開', action: () => resume() }));
-    if (state.pomodoro) items.push(await MenuItem.new({ text: '⏭ スキップ', action: () => skip() }));
-    items.push(await MenuItem.new({ text: '⏹ 停止', action: () => stop() }));
+      ? { text: L.menu.pause, action: () => pause() }
+      : { text: L.menu.resume, action: () => resume() }));
+    if (state.pomodoro) items.push(await MenuItem.new({ text: L.menu.skip, action: () => skip() }));
+    items.push(await MenuItem.new({ text: L.menu.stop, action: () => stop() }));
   }
   items.push(await sep());
 
   // キャラクター
   const chars = [];
-  for (const [key, ch] of Object.entries(CHARACTERS)) {
+  for (const key of Object.keys(CHARACTERS)) {
     chars.push(await CheckMenuItem.new({
-      text: ch.name, checked: state.character === key,
+      text: L.characters[key].name, checked: state.character === key,
       action: () => { if (state.character !== key) { state.character = key; touch(); say(line('greet'), 4000); save(); } },
     }));
   }
-  items.push(await Submenu.new({ text: '🐾 キャラクター', items: chars }));
+  items.push(await Submenu.new({ text: L.menu.character, items: chars }));
 
   // アラーム
   const al = [];
   al.push(await CheckMenuItem.new({
-    text: '鳴らす', checked: state.soundOn,
+    text: L.menu.soundOn, checked: state.soundOn,
     action: () => { state.soundOn = !state.soundOn; save(); rescheduleAlarm(); if (state.soundOn) alarm.preview(state.sound); },
   }));
   al.push(await sep());
-  al.push(await MenuItem.new({ text: '鳴らし方', enabled: false }));
-  for (const [key, label] of [['once', '1回だけ'], ['ten', '10秒間'], ['until', '止めるまで（最大1分）']]) {
+  al.push(await MenuItem.new({ text: L.menu.lengthHeader, enabled: false }));
+  for (const key of Object.keys(LENGTH_SEC)) {
     al.push(await CheckMenuItem.new({
-      text: `　${label}`, checked: state.length === key, enabled: state.soundOn,
+      text: `　${L.lengths[key]}`, checked: state.length === key, enabled: state.soundOn,
       action: () => { state.length = key; save(); rescheduleAlarm(); },
     }));
   }
   al.push(await sep());
-  al.push(await MenuItem.new({ text: '音の種類（選ぶと試聴）', enabled: false }));
-  for (const [key, snd] of Object.entries(SOUNDS)) {
+  al.push(await MenuItem.new({ text: L.menu.soundHeader, enabled: false }));
+  for (const key of Object.keys(SOUNDS)) {
     al.push(await CheckMenuItem.new({
-      text: `　${snd.name}`, checked: state.sound === key, enabled: state.soundOn,
+      text: `　${L.sounds[key]}`, checked: state.sound === key, enabled: state.soundOn,
       action: () => { state.sound = key; save(); rescheduleAlarm(); alarm.preview(key); },
     }));
   }
   al.push(await sep());
   al.push(await MenuItem.new({
-    text: '▶︎ テスト再生', enabled: state.soundOn,
+    text: L.menu.testSound, enabled: state.soundOn,
     action: () => { alarm.unlock(); alarm.stopRinging(); alarm.ringNow(); },
   }));
-  items.push(await Submenu.new({ text: state.soundOn ? '🔔 アラーム' : '🔕 アラーム（オフ）', items: al }));
+  items.push(await Submenu.new({ text: state.soundOn ? L.menu.alarm : L.menu.alarmOff, items: al }));
+
+  // 言語
+  const langs = [];
+  for (const key of ['auto', ...Object.keys(LOCALES)]) {
+    langs.push(await CheckMenuItem.new({
+      text: key === 'auto' ? L.menu.languageAuto : LOCALES[key].langName, checked: state.language === key,
+      action: () => setLanguage(key),
+    }));
+  }
+  items.push(await Submenu.new({ text: L.menu.language, items: langs }));
 
   items.push(await sep());
   if (forTray) {
     items.push(await MenuItem.new({
-      text: 'ペットを表示 / 隠す',
+      text: L.menu.togglePet,
       action: async () => { (await appWin.isVisible()) ? appWin.hide() : appWin.show(); },
     }));
   }
-  items.push(await MenuItem.new({ text: 'ペットを右下に戻す', action: async () => { await placeWindow(true); savePosition(); appWin.show(); } }));
+  items.push(await MenuItem.new({ text: L.menu.resetPosition, action: async () => { await placeWindow(true); savePosition(); appWin.show(); } }));
   items.push(await sep());
-  items.push(await MenuItem.new({ text: '終了', action: () => invoke('quit') }));
+  items.push(await MenuItem.new({ text: L.menu.quit, action: () => invoke('quit') }));
 
   const menu = await Menu.new({ items });
   return { menu, statusItem };
+}
+
+/** 言語設定を画面に反映する */
+function applyLanguage() {
+  document.documentElement.lang = currentLang();
+  $('customInput').placeholder = msg().customPlaceholder;
+}
+
+function setLanguage(lang) {
+  state.language = lang;
+  applyLanguage();
+  touch();
+  say(line('greet'), 4000);
+  save(); // トレイのメニューも作り直される
 }
 
 let ctxMenu = null;
@@ -1208,6 +1204,8 @@ async function selftest() {
   const r = {};
   r.window = [window.innerWidth, window.innerHeight];
   r.pos = winPos;
+  r.lang = { setting: state.language, system: navigator.languages, using: currentLang() };
+  r.i18nProblems = i18nProblems();
   alarm.unlock();
   await wait(300);
   r.audioWithoutGesture = alarm.ctx && alarm.ctx.state;
@@ -1234,6 +1232,7 @@ async function selftest() {
 // ---------- 起動 ----------
 
 async function init() {
+  applyLanguage();
   window.addEventListener('error', (e) => log(`error: ${e.message} @${e.lineno}`));
   window.addEventListener('unhandledrejection', (e) => log(`rejection: ${e.reason}`));
   document.addEventListener('keydown', () => alarm.unlock(), { capture: true });
