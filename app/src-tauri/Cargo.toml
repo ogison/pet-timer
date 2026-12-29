@@ -2,6 +2,7 @@
 name = "pet-timer"
 version = "0.1.0"
 description = "デスクトップに住むペット付きタイマー"
+license = "MIT"
 edition = "2021"
 
 [lib]

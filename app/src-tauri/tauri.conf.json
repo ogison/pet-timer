@@ -33,13 +33,24 @@
     "active": true,
     "targets": "all",
     "category": "Productivity",
-    "shortDescription": "デスクトップに住むペット付きタイマー",
+    "shortDescription": "A timer with a little pet that lives on your desktop",
+    "homepage": "https://github.com/ogison/pet-timer",
+    "license": "MIT",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "nsis": {
+        "languages": ["English", "Japanese"]
+      }
+    }
   }
 }
