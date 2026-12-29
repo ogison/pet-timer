@@ -17,6 +17,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>PetTimer</string>
   <key>CFBundleDisplayName</key><string>PetTimer</string>
   <key>CFBundleIdentifier</key><string>local.pettimer.app</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>ja</string></array>
   <key>CFBundleExecutable</key><string>PetTimer</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>

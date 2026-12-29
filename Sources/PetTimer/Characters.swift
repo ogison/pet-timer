@@ -6,12 +6,15 @@ enum PetCharacter: String, CaseIterable {
     case mochi
     case muffler
 
-    var displayName: String {
+    /// 名前とセリフ（文字列は Localization.swift）
+    private var strings: Strings.Character {
         switch self {
-        case .mochi: return "もち（ドット絵）"
-        case .muffler: return "マフラーくん（無表情）"
+        case .mochi: return L10n.current.mochi
+        case .muffler: return L10n.current.muffler
         }
     }
+
+    var displayName: String { strings.name }
 
     enum Line {
         case greet, startWork, startCustom(String), pause, resume, stop, pet
@@ -19,37 +22,20 @@ enum PetCharacter: String, CaseIterable {
     }
 
     func line(_ line: Line) -> String {
-        switch self {
-        case .mochi:
-            switch line {
-            case .greet: return "やあ！\n右クリックでメニューだよ"
-            case .startWork: return "集中モード！がんばろう"
-            case .startCustom(let t): return "\(t) はかるね"
-            case .pause: return "ひとやすみ…"
-            case .resume: return "再開！"
-            case .stop: return "ストップしたよ"
-            case .pet: return ["えへへ", "♪", "なでなで", "もっと！"].randomElement()!
-            case .shortBreak: return "おつかれ！休憩しよう"
-            case .longBreak: return "4回達成！ゆっくり休もう"
-            case .breakOver: return "休憩おわり！\nダブルクリックで再開"
-            case .timeUp: return "時間だよ！"
-            case .dizzy: return ["め、目がまわる〜", "ぐるぐる〜", "ふらふら…"].randomElement()!
-            }
-        case .muffler:
-            switch line {
-            case .greet: return "…どうも。\n右クリックでメニュー"
-            case .startWork: return "…やるか"
-            case .startCustom(let t): return "…\(t)ね"
-            case .pause: return "…止めた"
-            case .resume: return "…続き"
-            case .stop: return "…やめるのね"
-            case .pet: return ["…なに", "…べつに", "………", "…悪くない"].randomElement()!
-            case .shortBreak: return "…おつかれ。休め"
-            case .longBreak: return "4回か。…やるじゃん"
-            case .breakOver: return "…休憩おわり。\nダブルクリックで再開"
-            case .timeUp: return "…時間"
-            case .dizzy: return ["…やめろ", "…おえ", "…世界がまわってる"].randomElement()!
-            }
+        let s = strings
+        switch line {
+        case .greet: return s.greet
+        case .startWork: return s.startWork
+        case .startCustom(let t): return s.startCustom(t)
+        case .pause: return s.pause
+        case .resume: return s.resume
+        case .stop: return s.stop
+        case .pet: return s.pet.randomElement()!
+        case .shortBreak: return s.shortBreak
+        case .longBreak: return s.longBreak
+        case .breakOver: return s.breakOver
+        case .timeUp: return s.timeUp
+        case .dizzy: return s.dizzy.randomElement()!
         }
     }
 }

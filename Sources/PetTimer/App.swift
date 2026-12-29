@@ -175,7 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let button = statusItem?.button else { return }
         let text: String
         if model.alarmRinging {
-            text = "🔔 時間だよ"
+            text = L10n.current.status.ringing
         } else if let kind = model.kind {
             text = "\(model.isRunning ? kind.icon : "⏸") \(TimerModel.format(model.remaining))"
         } else {
@@ -198,53 +198,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func buildMenu() -> NSMenu {
+        let strings = L10n.current
         let menu = NSMenu()
         menu.autoenablesItems = false
 
         // 現在の状態
         let status: String
         if let kind = model.kind {
-            status = "\(kind.label)\(model.isRunning ? "中" : "（一時停止）") 残り \(TimerModel.format(model.remaining))"
+            let describe = model.isRunning ? strings.status.running : strings.status.paused
+            status = describe(kind.label, TimerModel.format(model.remaining))
         } else if model.awaitingNextWork {
-            status = "休憩終わり — 次の集中を始めよう"
+            status = strings.status.awaitingNext
         } else {
-            status = "待機中"
+            status = strings.status.idle
         }
         menu.addItem(ActionMenuItem(status, enabled: false) {})
         if model.completedPomodoros > 0 {
-            menu.addItem(ActionMenuItem("今日の🍅 × \(model.completedPomodoros)", enabled: false) {})
+            menu.addItem(ActionMenuItem(strings.menu.doneToday(model.completedPomodoros), enabled: false) {})
         }
         menu.addItem(.separator())
 
-        menu.addItem(ActionMenuItem("🍅 ポモドーロ開始（25分 / 5分）") { [weak self] in self?.model.startPomodoro() })
+        let pomodoroTitle = strings.menu.startPomodoro(Int(model.workMinutes), Int(model.shortBreakMinutes))
+        menu.addItem(ActionMenuItem(pomodoroTitle) { [weak self] in self?.model.startPomodoro() })
 
-        let timerItem = NSMenuItem(title: "⏱ タイマー", action: nil, keyEquivalent: "")
+        let timerItem = NSMenuItem(title: strings.menu.timer, action: nil, keyEquivalent: "")
         let sub = NSMenu()
         for m in [1.0, 3, 5, 10, 15, 30, 45, 60] {
-            sub.addItem(ActionMenuItem("\(Int(m))分") { [weak self] in self?.model.startCustom(minutes: m) })
+            sub.addItem(ActionMenuItem(strings.menu.minutes(Int(m))) { [weak self] in self?.model.startCustom(minutes: m) })
         }
         sub.addItem(.separator())
-        sub.addItem(ActionMenuItem("カスタム…") { [weak self] in self?.askCustomTime() })
+        sub.addItem(ActionMenuItem(strings.menu.custom) { [weak self] in self?.askCustomTime() })
         timerItem.submenu = sub
         menu.addItem(timerItem)
 
         menu.addItem(.separator())
         if model.kind != nil {
             if model.isRunning {
-                menu.addItem(ActionMenuItem("⏸ 一時停止") { [weak self] in self?.model.pause() })
+                menu.addItem(ActionMenuItem(strings.menu.pause) { [weak self] in self?.model.pause() })
             } else {
-                menu.addItem(ActionMenuItem("▶︎ 再開") { [weak self] in self?.model.resume() })
+                menu.addItem(ActionMenuItem(strings.menu.resume) { [weak self] in self?.model.resume() })
             }
             if model.pomodoroMode {
-                menu.addItem(ActionMenuItem("⏭ スキップ") { [weak self] in self?.model.skip() })
+                menu.addItem(ActionMenuItem(strings.menu.skip) { [weak self] in self?.model.skip() })
             }
-            menu.addItem(ActionMenuItem("⏹ 停止") { [weak self] in self?.model.stop() })
+            menu.addItem(ActionMenuItem(strings.menu.stop) { [weak self] in self?.model.stop() })
             menu.addItem(.separator())
         }
 
         menu.addItem(buildSoundMenuItem())
 
-        let charItem = NSMenuItem(title: "🐾 キャラクター", action: nil, keyEquivalent: "")
+        let charItem = NSMenuItem(title: strings.menu.character, action: nil, keyEquivalent: "")
         let charMenu = NSMenu()
         for c in PetCharacter.allCases {
             let item = ActionMenuItem(c.displayName) { [weak self] in self?.model.character = c }
@@ -253,32 +256,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         charItem.submenu = charMenu
         menu.addItem(charItem)
+        menu.addItem(buildLanguageMenuItem())
 
         let visible = panel.isVisible
-        menu.addItem(ActionMenuItem(visible ? "ペットを隠す" : "ペットを表示") { [weak self] in
+        menu.addItem(ActionMenuItem(visible ? strings.menu.hidePet : strings.menu.showPet) { [weak self] in
             guard let panel = self?.panel else { return }
             if panel.isVisible { panel.orderOut(nil) } else { panel.orderFrontRegardless() }
         })
-        menu.addItem(ActionMenuItem("ペットを右下に戻す") { [weak self] in
+        menu.addItem(ActionMenuItem(strings.menu.resetPosition) { [weak self] in
             guard let self else { return }
             UserDefaults.standard.removeObject(forKey: self.originKey)
             self.panel.setFrameOrigin(self.initialOrigin(for: self.panel.frame.size))
             self.panel.orderFrontRegardless()
         })
         menu.addItem(.separator())
-        menu.addItem(ActionMenuItem("終了") { NSApp.terminate(nil) })
+        menu.addItem(ActionMenuItem(strings.menu.quit) { NSApp.terminate(nil) })
         return menu
+    }
+
+    // MARK: 言語設定
+
+    private func buildLanguageMenuItem() -> NSMenuItem {
+        let item = NSMenuItem(title: L10n.current.menu.language, action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        for lang in [nil] + AppLanguage.allCases.map(Optional.some) {
+            let i = ActionMenuItem(lang?.nativeName ?? L10n.current.menu.languageAuto) { [weak self] in
+                L10n.selected = lang
+                self?.model.greet()
+            }
+            i.state = (L10n.selected == lang) ? .on : .off
+            sub.addItem(i)
+        }
+        item.submenu = sub
+        return item
     }
 
     // MARK: サウンド設定
 
     private func buildSoundMenuItem() -> NSMenuItem {
-        let item = NSMenuItem(title: alarm.isEnabled ? "🔔 アラーム音" : "🔕 アラーム音（オフ）",
+        let strings = L10n.current.menu
+        let item = NSMenuItem(title: alarm.isEnabled ? strings.alarm : strings.alarmOff,
                               action: nil, keyEquivalent: "")
         let sub = NSMenu()
         sub.autoenablesItems = false
 
-        let toggle = ActionMenuItem("鳴らす") { [weak self] in
+        let toggle = ActionMenuItem(strings.soundOn) { [weak self] in
             guard let self else { return }
             self.alarm.isEnabled.toggle()
             if self.alarm.isEnabled { self.alarm.preview(self.alarm.soundName) }
@@ -287,7 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sub.addItem(toggle)
         sub.addItem(.separator())
 
-        sub.addItem(ActionMenuItem("鳴らし方", enabled: false) {})
+        sub.addItem(ActionMenuItem(strings.lengthHeader, enabled: false) {})
         for len in AlarmPlayer.Length.allCases {
             let i = ActionMenuItem("　" + len.label, enabled: alarm.isEnabled) { [weak self] in
                 self?.alarm.length = len
@@ -297,7 +319,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         sub.addItem(.separator())
 
-        sub.addItem(ActionMenuItem("音の種類（選ぶと試聴）", enabled: false) {})
+        sub.addItem(ActionMenuItem(strings.soundHeader, enabled: false) {})
         for name in AlarmPlayer.soundNames {
             let i = ActionMenuItem("　" + name, enabled: alarm.isEnabled) { [weak self] in
                 self?.alarm.soundName = name
@@ -307,7 +329,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             sub.addItem(i)
         }
         sub.addItem(.separator())
-        sub.addItem(ActionMenuItem("▶︎ テスト再生", enabled: alarm.isEnabled) { [weak self] in
+        sub.addItem(ActionMenuItem(strings.testSound, enabled: alarm.isEnabled) { [weak self] in
             self?.alarm.start()
         })
 
@@ -319,14 +341,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func askCustomTime() {
         NSApp.activate(ignoringOtherApps: true)
+        let strings = L10n.current.customTime
         let alert = NSAlert()
-        alert.messageText = "タイマーの時間"
-        alert.informativeText = "分（例: 12）または 分:秒（例: 1:30）で入力してね"
+        alert.messageText = strings.title
+        alert.informativeText = strings.message
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
         field.stringValue = "10"
         alert.accessoryView = field
-        alert.addButton(withTitle: "スタート")
-        alert.addButton(withTitle: "キャンセル")
+        alert.addButton(withTitle: strings.start)
+        alert.addButton(withTitle: strings.cancel)
         alert.window.initialFirstResponder = field
 
         guard alert.runModal() == .alertFirstButtonReturn,
@@ -351,11 +374,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         guard canNotify else { return }
         let content = UNMutableNotificationContent()
+        let notices = L10n.current.notices
+        let notice: Strings.Notice
         switch kind {
-        case .work: content.title = "🍅 集中おわり！"; content.body = "おつかれさま。休憩しよう。"
-        case .shortBreak, .longBreak: content.title = "☕ 休憩おわり"; content.body = "次の集中を始めよう。"
-        case .custom: content.title = "⏱ 時間だよ！"; content.body = "タイマーが終了しました。"
+        case .work: notice = notices.work
+        case .shortBreak, .longBreak: notice = notices.rest
+        case .custom: notice = notices.custom
         }
+        content.title = notice.title
+        content.body = notice.body
         let req = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(req)
     }
