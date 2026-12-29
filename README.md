@@ -10,6 +10,22 @@ A timer with a little pet that lives on your desktop.
 
 *An illustrated desktop with the pet running on the app's real code. The timer is fast-forwarded.*
 
+## Download
+
+Get the latest version from [Releases](https://github.com/ogison/pet-timer/releases/latest).
+
+| | File | How to install |
+| --- | --- | --- |
+| Mac (macOS 11 or later) | `PetTimer_x.y.z_universal.dmg` | Open it and drag PetTimer into Applications |
+| Windows (10 / 11) | `PetTimer_x.y.z_x64-setup.exe` | Run it |
+
+PetTimer isn't signed with a paid developer certificate, so your computer shows a warning the first time you open it. If you're happy to go ahead:
+
+- **Mac**: Try to open PetTimer once, then go to System Settings → Privacy & Security and click "Open Anyway" in the Security section
+- **Windows**: On "Windows protected your PC", click "More info" → "Run anyway"
+
+## Languages
+
 PetTimer is available in English and Japanese. It follows your system language at first (falling back to English if yours isn't supported), and you can switch at any time from "🌐 Language" in the menu. Your choice is remembered.
 
 To add a language:
@@ -68,6 +84,7 @@ npm run build    # Build for distribution (Mac: .app / .dmg, Windows: .msi / .ex
 - Layout: `app/src/` (UI: index.html / style.css / app.js / i18n.js), `app/src-tauri/` (Rust side and window settings)
 - Controls: click to pet / double-click to start or pause / drag to move, shake to make it dizzy / right-click, or use the menu bar (system tray on Windows), for the menu
 - Fast-forward for testing: set `localStorage.debugSpm = 1` in the developer tools, then reload (1 minute = 1 second)
+- Releasing: update `version` in `app/src-tauri/tauri.conf.json`, then push a matching tag such as `v0.1.0`. GitHub Actions builds the Mac and Windows files and attaches them to a draft release, which you publish by hand
 
 ---
 
@@ -119,3 +136,7 @@ PET_TIMER_SECONDS_PER_MINUTE=1 swift run
 When the alarm rings, click the pet or open the menu to stop it.
 
 In Pomodoro mode, the break starts automatically when a focus session ends. When the break is over, double-click to start the next focus session.
+
+## License
+
+[MIT](LICENSE)
