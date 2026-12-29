@@ -216,13 +216,19 @@ struct PetRootView: View {
                 }
         case .muffler:
             MufflerPetView(mood: mood, t: t)
+        case .fuwari:
+            FuwariPetView(mood: mood, t: t)
+        case .pico:
+            PicoPetView(mood: mood, t: t)
+        case .sabo:
+            SaboPetView(mood: mood, t: t)
         }
     }
 
     /// キャラの背の高さに合わせてエフェクトの高さをずらす
     private var headTop: CGFloat {
         switch model.character {
-        case .mochi: return 0
+        case .mochi, .fuwari, .pico, .sabo: return 0
         case .muffler: return -22
         }
     }

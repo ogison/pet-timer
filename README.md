@@ -2,12 +2,50 @@
 
 **English** | [日本語](README.ja.md)
 
+<img src="docs/images/characters.gif" alt="The five characters: Mochi, Muffler, Fuwari, Pico and Sabo" width="100%">
+
 PetTimer is available in English and Japanese. It follows your system language at first (falling back to English if yours isn't supported), and you can switch at any time from "🌐 Language" in the menu. Your choice is remembered.
 
 To add a language:
 
 - Desktop version: add a block for the language code to `LOCALES` in `app/src/i18n.js` (missing translations are listed under `i18nProblems` in the `PET_TIMER_SELFTEST=1` log)
 - Native macOS version: add it to `AppLanguage` and `Strings` in `Sources/PetTimer/Localization.swift` (missing translations are compile errors), and add the code to `CFBundleLocalizations` in `scripts/bundle.sh`
+
+## Characters
+
+Right-click → "🐾 Character" to switch. Your choice is remembered.
+
+From left to right: idle, focus, paused, break, finished, petted, dizzy.
+
+### Mochi
+
+A round pixel-art pet with lots of expressions.
+
+<img src="docs/images/mochi.gif" alt="Mochi in all seven states" width="100%">
+
+### Muffler
+
+A round head, a blank face and a purple scarf. Mostly deadpan, even when the timer finishes. Looks away and blushes when petted.
+
+<img src="docs/images/muffler.gif" alt="Muffler in all seven states" width="100%">
+
+### Fuwari
+
+A shy, easily startled ghost that always floats a little. Fades while paused and hides its cheeks when petted.
+
+<img src="docs/images/fuwari.gif" alt="Fuwari in all seven states" width="100%">
+
+### Pico
+
+A dutiful robot. Its LED eyes and chest lamp show the timer's state, and it recharges during breaks.
+
+<img src="docs/images/pico.gif" alt="Pico in all seven states" width="100%">
+
+### Sabo
+
+An easygoing cactus. Ties on a headband only while focusing, and its flower blooms when it's happy.
+
+<img src="docs/images/sabo.gif" alt="Sabo in all seven states" width="100%">
 
 ## Desktop version (Tauri / Mac & Windows) — `app/`
 
@@ -40,13 +78,6 @@ Its expressions and movements change with the state of the timer.
 | Paused | "…" |
 | Finished | Hops and sparkles, with a sound and a notification |
 | Clicked | Enjoys being petted ♥ |
-
-## Characters
-
-Right-click → "🐾 Character" to switch. Your choice is remembered.
-
-- **Mochi**: A round pixel-art pet with lots of expressions.
-- **Muffler**: A round head, a blank face and a purple scarf. Mostly deadpan, even when the timer finishes. Looks away and blushes when petted.
 
 ## Getting started
 
