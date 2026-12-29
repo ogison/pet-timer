@@ -2,7 +2,7 @@
 /*
  * PetTimer Desktop (Tauri)
  * - タイマー（ポモドーロ / 任意時間）
- * - キャンバスに描くペット（もち / マフラーくん）
+ * - キャンバスに描くペット（もち / マフラーくん / ふわり / ピコ / サボ）
  * - なでる・振り回すと目が回る・スマホを振ると目が回る
  * - Web Audio のアラーム（事前予約するのでタブが裏でも時間どおり鳴る）
  * - 透明ウィンドウでデスクトップにキャラだけが住む / メニューバー・タスクトレイ
@@ -55,9 +55,13 @@ const KINDS = {
 // キャラクターとセリフ（文字列は i18n.js）
 // ============================================================
 
+/** height: 体の高さ / draw(c, mood, t): 描画（原点 = 体の下端中央）。並び順がメニューの順になる */
 const CHARACTERS = {
-  mochi: { height: 65 },
-  muffler: { height: 92 },
+  mochi: { height: 65, draw: drawMochi },
+  muffler: { height: 92, draw: drawMuffler },
+  fuwari: { height: 84, draw: drawFuwari },
+  pico: { height: 88, draw: drawPico },
+  sabo: { height: 90, draw: drawSabo },
 };
 
 /** 実際に使う言語コード。設定が 'auto' ならシステムの言語に合わせる */
@@ -644,6 +648,322 @@ function drawMuffler(c, m, t) {
   c.restore();
 }
 
+/** 閉じた目・にっこり目の弧。up = 1 で ◡（寝顔）、-1 で ◠（笑顔） */
+function eyeArc(c, x, y, halfWidth, up, width, color) {
+  c.beginPath();
+  c.moveTo(x - halfWidth, y - up * 1.5);
+  c.quadraticCurveTo(x, y + up * 3.5, x + halfWidth, y - up * 1.5);
+  c.lineWidth = width;
+  c.strokeStyle = color;
+  c.lineCap = 'round';
+  c.stroke();
+}
+
+/** もにょもにょした口 */
+function wavyMouth(c, x, y, halfWidth, width, color) {
+  c.beginPath();
+  c.moveTo(x - halfWidth, y);
+  c.quadraticCurveTo(x - halfWidth / 2, y - 3, x, y);
+  c.quadraticCurveTo(x + halfWidth / 2, y + 3, x + halfWidth, y);
+  c.lineWidth = width;
+  c.strokeStyle = color;
+  c.lineCap = 'round';
+  c.stroke();
+}
+
+/** ふわり（おばけ）: 原点 = 体の下端中央。こわがりで、いつも少し浮いている */
+function drawFuwari(c, m, t) {
+  const ink = '#3d4066', skin = '#f2f3ff', shade = '#d9defa', edge = '#949cd1';
+  const asleep = m === 'resting' || m === 'sleepy';
+  const cx = 45, eyeY = 36;
+  c.save();
+  c.translate(-45, -84);
+  // 寝ているときは低く、起きているときはふわふわ浮く
+  c.translate(0, asleep ? 0 : -3 + Math.sin(t * 1.7) * 2.5);
+  // 一時停止中は消えかける
+  if (m === 'paused') c.globalAlpha = 0.72 + Math.sin(t * 1.5) * 0.12;
+
+  // 体（すそがひらひらする）
+  const wave = (x) => 74 + Math.sin(x * 0.42 + t * 3) * 3;
+  c.beginPath();
+  c.moveTo(16, 74);
+  c.lineTo(16, 38);
+  c.arc(cx, 38, 29, Math.PI, 0);
+  c.lineTo(74, wave(74));
+  for (let x = 72; x >= 16; x -= 2) c.lineTo(x, wave(x));
+  c.closePath();
+  c.fillStyle = skin;
+  c.fill();
+  c.shadowColor = 'transparent';
+  c.save();
+  c.clip();
+  c.fillStyle = shade;
+  c.fillRect(10, 64, 70, 20);
+  c.restore();
+  c.lineWidth = 1.6;
+  c.strokeStyle = edge;
+  c.lineJoin = 'round';
+  c.stroke();
+
+  // 顔
+  const blink = (t % 4.6) < 0.13;
+  let look = 0;
+  if (m === 'idle') look = Math.sin(t * 0.6) * 1.8;
+  else if (m === 'paused') look = Math.sin(t * 2.4) * 2.5;
+  for (const side of [-1, 1]) {
+    const ex = cx + side * 11;
+    if (m === 'dizzy') {
+      spiral(c, ex, eyeY, 6.5, t * 9 * side);
+      c.lineWidth = 1.5; c.strokeStyle = ink; c.lineCap = 'round'; c.stroke();
+    } else if (asleep || blink) {
+      eyeArc(c, ex, eyeY, 4.5, 1, 1.8, ink);
+    } else if (m === 'celebrating') {
+      eyeArc(c, ex, eyeY, 4.5, -1, 2, ink);
+    } else if (m === 'petted') {
+      // ぎゅっとつぶった目（> <）
+      strokeLine(c, [[ex + side * 4, eyeY - 4], [ex - side * 3, eyeY], [ex + side * 4, eyeY + 4]], 2, ink);
+    } else {
+      ellipse(c, ex - 3.2 + look, eyeY - 5, 6.4, 10, ink);
+      ellipse(c, ex - 1.8 + look, eyeY - 3.6, 2.6, 3.2, '#fff');
+    }
+    // 眉: ふだんは困り眉、集中中だけきりっとする
+    if (!asleep && m !== 'celebrating') {
+      const slope = m === 'working' ? 2 : -1.5;
+      strokeLine(c, [[ex + side * 4, eyeY - 10 - slope], [ex - side * 3, eyeY - 10 + slope]], 1.6, ink);
+    }
+  }
+  const blush = m === 'petted' || m === 'celebrating' ? 0.85 : 0.4;
+  ellipse(c, cx - 24, eyeY + 5, 9, 5, `rgba(255,150,178,${blush})`);
+  ellipse(c, cx + 15, eyeY + 5, 9, 5, `rgba(255,150,178,${blush})`);
+  const my = eyeY + 11;
+  if (m === 'celebrating') ellipse(c, cx - 4, my - 3, 8, 8, '#b5506e');
+  else if (asleep) ellipse(c, cx - 2, my - 1, 4, 4, ink);
+  else if (m === 'working') strokeLine(c, [[cx - 3, my], [cx + 3, my]], 1.8, ink);
+  else if (m === 'idle') eyeArc(c, cx, my, 3, 1, 1.8, ink);
+  else wavyMouth(c, cx, my, 5, 1.7, ink);
+
+  // 手
+  let hands = [[17, 56], [73, 56]];
+  if (m === 'petted') hands = [[24, 47], [66, 47]]; // ほっぺを押さえる
+  else if (m === 'working') hands = [[29, 57 + Math.sin(t * 7)], [61, 57 - Math.sin(t * 7)]];
+  else if (m === 'celebrating') { const up = Math.abs(Math.sin(t * 7)) * 8; hands = [[13, 40 - up], [77, 40 - up]]; }
+  for (const [hx, hy] of hands) {
+    ellipse(c, hx - 5.5, hy - 4.5, 11, 9, skin);
+    c.lineWidth = 1.4; c.strokeStyle = edge; c.stroke();
+  }
+  c.restore();
+}
+
+// ピコの画面に出す目（5×5 ドット。左目の向きで描き、右目は左右反転する）
+const PICO_EYES = {
+  open: ['.###.', '#####', '#####', '#####', '.###.'],
+  closed: ['.....', '.....', '#####', '.....', '.....'],
+  sleep: ['.....', '.....', '#...#', '.###.', '.....'],
+  focused: ['#....', '###..', '#####', '#####', '.###.'],
+  happy: ['.....', '..#..', '.#.#.', '#...#', '.....'],
+  heart: ['.#.#.', '#####', '#####', '.###.', '..#..'],
+  bar: ['.###.', '.###.', '.###.', '.###.', '.###.'],
+};
+const PICO_MOUTHS = {
+  smile: ['#...#', '.###.'],
+  open: ['#####', '.###.'],
+  flat: ['.###.', '.....'],
+  wavy: ['.#.#.', '#.#.#'],
+};
+const PICO_FACES = {
+  idle: ['open', 'smile'],
+  working: ['focused', 'flat'],
+  resting: ['sleep', 'flat'],
+  sleepy: ['sleep', 'flat'],
+  paused: ['bar', null],
+  celebrating: ['happy', 'open'],
+  petted: ['heart', 'smile'],
+  dizzy: [null, 'wavy'],
+};
+const PICO_LED = {
+  idle: '#73f2e0', working: '#ffb84d', resting: '#7a9eeb', sleepy: '#7a9eeb',
+  paused: '#ffd966', celebrating: '#73f2e0', petted: '#ff8cad', dizzy: '#c7a6ff',
+};
+
+function drawDots(c, rows, x, y, size, color, mirrored = false) {
+  c.fillStyle = color;
+  rows.forEach((row, r) => {
+    for (let i = 0; i < row.length; i++) {
+      if (row[mirrored ? row.length - 1 - i : i] === '#') c.fillRect(x + i * size, y + r * size, size - 0.3, size - 0.3);
+    }
+  });
+}
+
+/** ピコ（ロボット）: 原点 = 体の下端中央。画面の目と胸のランプで状態を表す */
+function drawPico(c, m, t) {
+  const ink = '#3d4a5e', shell = '#e6edf5', metal = '#bac7d6', screen = '#1c2638';
+  const led = PICO_LED[m];
+  const asleep = m === 'resting' || m === 'sleepy';
+  const cx = 45;
+  const outline = () => { c.lineWidth = 1.5; c.strokeStyle = ink; c.stroke(); };
+  c.save();
+  c.translate(-45, -88);
+
+  // 足
+  const step = m === 'working' ? Math.sin(t * 7) * 1.2 : 0;
+  roundRect(c, 29, 80 - step, 13, 7, 3, ink);
+  roundRect(c, 48, 80 + step, 13, 7, 3, ink);
+  // 腕
+  let lift = [0, 0];
+  if (m === 'celebrating') lift = [Math.abs(Math.sin(t * 7)) * 14, Math.abs(Math.cos(t * 7)) * 14];
+  else if (m === 'working') lift = [2 + Math.sin(t * 14) * 2, 2 - Math.sin(t * 14) * 2];
+  roundRect(c, 18, 62 - lift[0], 8, 15, 4, metal); outline();
+  roundRect(c, 64, 62 - lift[1], 8, 15, 4, metal); outline();
+  // 胴体
+  roundRect(c, 27, 57, 36, 25, 7, metal); outline();
+  // アンテナ
+  strokeLine(c, [[cx, 16], [cx, 7]], 2, ink);
+  // 耳と頭
+  roundRect(c, 9, 28, 8, 15, 3, metal); outline();
+  roundRect(c, 73, 28, 8, 15, 3, metal); outline();
+  roundRect(c, 13, 14, 64, 44, 13, shell); outline();
+  c.shadowColor = 'transparent';
+
+  // アンテナのランプ（集中中は点滅、寝ているときはゆっくり明滅）
+  let glow = 1;
+  if (m === 'working') glow = Math.sin(t * 7) > 0 ? 1 : 0.35;
+  else if (asleep) glow = 0.55 + Math.sin(t * 1.6) * 0.3;
+  ellipse(c, cx - 4, 1.5, 8, 8, screen);
+  c.globalAlpha = glow;
+  ellipse(c, cx - 4, 1.5, 8, 8, led);
+  c.globalAlpha = 1;
+  ellipse(c, cx - 4, 1.5, 8, 8); outline();
+
+  // 画面
+  roundRect(c, 19, 20, 52, 32, 8, screen);
+  c.globalAlpha = asleep ? 0.75 : 1;
+  const [eyes, mouth] = PICO_FACES[m];
+  const blink = (t % 3.7) < 0.12 && (m === 'idle' || m === 'working');
+  const P = 2.6, eyeY = 25;
+  for (const side of [-1, 1]) {
+    const ex = cx + side * 13;
+    if (eyes) drawDots(c, PICO_EYES[blink ? 'closed' : eyes], ex - P * 2.5, eyeY, P, led, side === 1);
+    else {
+      spiral(c, ex, eyeY + P * 2.5, 6.5, t * 9 * side);
+      c.lineWidth = 1.5; c.strokeStyle = led; c.lineCap = 'round'; c.stroke();
+    }
+  }
+  if (mouth) drawDots(c, PICO_MOUTHS[mouth], cx - 5, 43, 2, led);
+  c.globalAlpha = 1;
+
+  // 胸: 集中中は処理中の 3 点ランプ、休憩中は充電メーター、それ以外は 1 つのランプ
+  if (m === 'working') {
+    for (let i = 0; i < 3; i++) {
+      c.globalAlpha = Math.floor(t * 4) % 3 === i ? 1 : 0.3;
+      ellipse(c, cx - 9 + i * 7, 68, 4, 4, '#e0701f');
+    }
+    c.globalAlpha = 1;
+  } else if (asleep) {
+    roundRect(c, 35, 65, 18, 10, 2.5, screen);
+    roundRect(c, 53.5, 68, 2, 4, 1, screen);
+    const level = 1 + (Math.floor(t * 1.2) % 3);
+    for (let i = 0; i < level; i++) roundRect(c, 37 + i * 5, 67, 4, 6, 1, '#8ce69e');
+  } else {
+    ellipse(c, cx - 4, 66, 8, 8, led); outline();
+  }
+  c.restore();
+}
+
+/** サボ（サボテン）: 原点 = 体の下端中央。のんびり屋。集中中ははちまき、喜ぶと花が咲く */
+function drawSabo(c, m, t) {
+  const ink = '#2e4a38', green = '#8ccc80', edge = '#4a8057', rib = '#75b56e';
+  const pot = '#db8a61', potDark = '#bd6e4a', potEdge = '#8f4d33';
+  const asleep = m === 'resting' || m === 'sleepy';
+  const happy = m === 'celebrating' || m === 'petted';
+  const cx = 45, eyeY = 39;
+  c.save();
+  c.translate(-45, -90);
+
+  // 腕（ふちを太く描いてから中を塗る）
+  let lift = [0, 0];
+  if (m === 'celebrating') lift = [Math.sin(t * 10) * 5, -Math.sin(t * 10) * 5];
+  else if (asleep) lift = [-3, -3];
+  const arm = (side, dy) => {
+    const pts = [[cx + side * 16, 54], [cx + side * 29, 54], [cx + side * 29, 42 - dy]];
+    strokeLine(c, pts, 13, edge);
+    strokeLine(c, pts, 10, green);
+  };
+  arm(-1, lift[0]);
+  arm(1, lift[1]);
+  // 体
+  roundRect(c, 25, 16, 40, 60, 20, green);
+  c.lineWidth = 1.6; c.strokeStyle = edge; c.stroke();
+  c.shadowColor = 'transparent';
+  for (const x of [35, 55]) strokeLine(c, [[x, 21], [x, 28]], 1.4, rib);
+  strokeLine(c, [[45, 58], [45, 66]], 1.4, rib);
+  // とげ
+  for (const [x, y] of [[29, 32], [61, 32], [30, 58], [60, 58], [37, 62], [53, 62], [16, 47], [74, 47]]) {
+    strokeLine(c, [[x - 1.5, y - 1.5], [x, y + 1], [x + 1.5, y - 1.5]], 1, '#f7fae6');
+  }
+
+  // 植木鉢
+  c.beginPath();
+  c.moveTo(27, 74); c.lineTo(63, 74); c.lineTo(59, 89); c.lineTo(31, 89); c.closePath();
+  c.fillStyle = potDark; c.fill();
+  c.lineWidth = 1.5; c.strokeStyle = potEdge; c.lineJoin = 'round'; c.stroke();
+  roundRect(c, 23, 68, 44, 9, 3, pot);
+  c.lineWidth = 1.5; c.strokeStyle = potEdge; c.stroke();
+
+  // 顔
+  const blink = (t % 5.3) < 0.14;
+  const look = m === 'paused' ? 2 : m === 'idle' ? Math.sin(t * 0.4) * 1.2 : 0;
+  for (const side of [-1, 1]) {
+    const ex = cx + side * 9;
+    if (m === 'dizzy') {
+      spiral(c, ex, eyeY, 5.5, t * 9 * side);
+      c.lineWidth = 1.4; c.strokeStyle = ink; c.lineCap = 'round'; c.stroke();
+    } else if (asleep || blink) {
+      eyeArc(c, ex, eyeY, 4, 1, 1.8, ink);
+    } else if (happy) {
+      eyeArc(c, ex, eyeY, 4, -1, 2, ink);
+    } else {
+      ellipse(c, ex - 2.4 + look, eyeY - 2.8, 4.8, 5.6, ink);
+      // ふだんは眠そうなまぶた、集中中はきりっとした眉
+      if (m === 'working') strokeLine(c, [[ex + side * 4, eyeY - 6], [ex - side * 3, eyeY - 4]], 1.8, ink);
+      else strokeLine(c, [[ex - 4, eyeY - 2.6], [ex + 4, eyeY - 2.6]], 1.8, ink);
+    }
+  }
+  ellipse(c, cx - 18, eyeY + 4, 7, 4, `rgba(255,140,140,${happy ? 0.85 : 0.45})`);
+  ellipse(c, cx + 11, eyeY + 4, 7, 4, `rgba(255,140,140,${happy ? 0.85 : 0.45})`);
+  const my = eyeY + 9;
+  if (m === 'celebrating') ellipse(c, cx - 4, my - 3, 8, 7, '#a3454d');
+  else if (m === 'dizzy') wavyMouth(c, cx, my, 5, 1.7, ink);
+  else if (asleep) ellipse(c, cx - 2, my - 2, 4, 4, ink);
+  else if (m === 'working' || m === 'paused') strokeLine(c, [[cx - 3, my], [cx + 3, my]], 1.8, ink);
+  else eyeArc(c, cx, my, 4, 1, 1.8, ink);
+
+  // はちまき（結び目がなびく）
+  if (m === 'working') {
+    const flap = Math.sin(t * 9) * 2;
+    strokeLine(c, [[64, 28], [73, 24 + flap]], 3, '#f5f5f5');
+    strokeLine(c, [[64, 28], [72, 32 + flap]], 3, '#e0e0e6');
+    c.save();
+    roundRect(c, 25, 16, 40, 60, 20);
+    c.clip();
+    c.fillStyle = '#fcfcfc';
+    c.fillRect(24, 25, 42, 6);
+    c.restore();
+    ellipse(c, cx - 2.5, 25.5, 5, 5, '#e64d4d');
+  }
+
+  // 頭の花（ふだんは小さく、喜ぶと満開）
+  let bloom = 0.62;
+  if (happy) bloom = 1.1 + Math.sin(t * 6) * 0.08;
+  else if (asleep) bloom = 0.45;
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 - Math.PI / 2 + Math.sin(t * 1.3) * 0.12;
+    const r = 4.2 * bloom, px = cx + Math.cos(a) * 4.6 * bloom, py = 13 + Math.sin(a) * 4.6 * bloom;
+    ellipse(c, px - r, py - r, r * 2, r * 2, '#ff8fb3');
+  }
+  ellipse(c, cx - 2.8 * bloom, 13 - 2.8 * bloom, 5.6 * bloom, 5.6 * bloom, '#ffe066');
+  c.restore();
+}
+
 function bob(m, t) {
   switch (m) {
     case 'idle': case 'paused': return Math.sin(t * 2) * 2;
@@ -978,7 +1298,7 @@ function draw() {
   c.shadowColor = 'rgba(0,0,0,.35)';
   c.shadowBlur = 4;
   c.shadowOffsetY = 2;
-  if (state.character === 'muffler') drawMuffler(c, m, t); else drawMochi(c, m, t);
+  CHARACTERS[state.character].draw(c, m, t);
   c.restore();
 
   c.save();
