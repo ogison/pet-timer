@@ -24,6 +24,24 @@ PetTimer isn't signed with a paid developer certificate, so your computer shows 
 - **Mac**: Try to open PetTimer once, then go to System Settings → Privacy & Security and click "Open Anyway" in the Security section
 - **Windows**: On "Windows protected your PC", click "More info" → "Run anyway"
 
+## How to use
+
+The first time you open PetTimer, your pet appears at the bottom right of your desktop.
+
+| Action | What it does |
+| --- | --- |
+| Click | Pet it (or stop the alarm while it's ringing) |
+| Double-click | Start a Pomodoro / pause / resume |
+| Drag | Move it (its position is remembered) |
+| Grab it and shake | Make it dizzy |
+| Right-click | Open the menu |
+
+You can also open the menu from the icon in the menu bar (system tray on Windows). Use that one to show or hide the pet.
+
+- **🍅 Pomodoro**: 25 minutes of focus, then a 5-minute break, with a 15-minute break after every 4 sessions. Breaks start automatically. When a break ends, double-click to start the next focus session
+- **⏱ Timer**: Pick from 1 to 60 minutes, or choose "Custom…" and type a time such as `12` (12 minutes) or `1:30` (1 minute 30 seconds)
+- **🔔 Alarm**: Turn it on or off, set how long it rings (once / 10 seconds / until stopped, up to 1 minute), and choose from 6 sounds
+
 ## Languages
 
 PetTimer is available in English and Japanese. It follows your system language at first (falling back to English if yours isn't supported), and you can switch at any time from "🌐 Language" in the menu. Your choice is remembered.
@@ -82,7 +100,6 @@ npm run build    # Build for distribution (Mac: .app / .dmg, Windows: .msi / .ex
 
 - Requirements: Node.js and Rust (with `~/.cargo/bin` on your PATH)
 - Layout: `app/src/` (UI: index.html / style.css / app.js / i18n.js), `app/src-tauri/` (Rust side and window settings)
-- Controls: click to pet / double-click to start or pause / drag to move, shake to make it dizzy / right-click, or use the menu bar (system tray on Windows), for the menu
 - Fast-forward for testing: set `localStorage.debugSpm = 1` in the developer tools, then reload (1 minute = 1 second)
 - Releasing: update `version` in `app/src-tauri/tauri.conf.json`, then push a matching tag such as `v0.1.0`. GitHub Actions builds the Mac and Windows files and attaches them to a draft release, which you publish by hand
 
@@ -102,7 +119,7 @@ Its expressions and movements change with the state of the timer.
 | Finished | Hops and sparkles, with a sound and a notification |
 | Clicked | Enjoys being petted ♥ |
 
-## Getting started
+### Getting started
 
 ```bash
 # For development (sound only, no Notification Center alerts)
@@ -119,7 +136,7 @@ You can fast-forward time for testing (1 minute = 1 second):
 PET_TIMER_SECONDS_PER_MINUTE=1 swift run
 ```
 
-## Controls
+### Controls
 
 - **Drag**: Move the pet (its position is remembered)
 - **Shake it around**: Makes it dizzy (spiral eyes and circling stars; it stays wobbly for a while after you let go)
